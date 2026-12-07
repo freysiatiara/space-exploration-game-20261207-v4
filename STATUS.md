@@ -1,4 +1,4 @@
-## Revision v4.1 — visual fixes (7 Dec 2026 ~16:30 WIB, panel A/B gate 3/3 SUBMIT vs v3)
+## Revision v4.1 — visual fixes (7 Dec 2026 ~16:30 WIB, panel A/B gate 3/3 SUBMIT vs v3, commit 2848a80)
 
 Four minor visual defects fixed, no mechanic/balance/content change.
 Files: `game/src/render.js` (banner, node labels, surface hazards),
