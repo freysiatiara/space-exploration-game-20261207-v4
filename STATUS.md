@@ -1,3 +1,40 @@
+## Revision v4.1 — visual fixes (7 Dec 2026 ~16:30 WIB, panel A/B gate 3/3 SUBMIT vs v3)
+
+Four minor visual defects fixed, no mechanic/balance/content change.
+Files: `game/src/render.js` (banner, node labels, surface hazards),
+`game/src/galaxy.js` (starfield + mid-field nebulae), screenshots 1–4 regenerated.
+
+1. **Banner ghost text** — banner background was `rgba(4,8,18,0.85)`, so the
+   "Echo Shrine Alpha" label behind it showed through. Now fully opaque
+   `#040812`; banner text reads clean in 1-cover / 3-discovery / 4-progression.
+2. **Labels vs minimap / viewport edge** — `drawNode` now measures the label
+   (+ sub-label) width and clamps it inside the viewport; if the label box
+   would hit the minimap rect (x 1106..1272, y 566..700) it flips above the
+   node when there is room under the HUD, otherwise shifts left clear of the
+   minimap. Labels also flip above the node instead of running into the
+   bottom hints bar, are skipped when they would intrude into the HUD top
+   bar, and are not drawn for fully off-screen nodes. Verified: "Meridian
+   Wreck" full + clear of minimap in 1-cover; "Vell Spires" flipped above
+   its planet, full + clear of "GALAXY MAP" in 3-discovery.
+3. **HAZARD label clipped at top** — `drawSurface` now culls fully off-screen
+   hazards, then clamps the hazard circle centre so the whole circle stays
+   inside the visible frame (clear of HUD top bar 0..66 and bottom hints bar
+   694..720): centre ≥ radius + 8 from every edge. All 4 hazard circles +
+   "⚠ HAZARD" labels fully visible in 2-planet (top-right one was "A HAZARD"
+   before; the bottom one was also clipped at the viewport edge).
+4. **Empty mid-field** — starfield 520 → 900 stars (same seeded stream, first
+   520 unchanged) + 3 extra faint nebula blobs seeded in the central
+   mid-field (x 1200..2400, y 700..1700, r 300..460). Light touch on purpose;
+   layout of locations untouched.
+
+Re-verification (same script `~/workspace/makefun/echoes-v4-verify.mjs`,
+7 Dec 2026 ~16:35 WIB): all playtests pass (thrust/fuel, pulse, scan d07,
+surface survey 1/3, lift-off, upgrade, pause, restart, win, lose-fuel);
+**0 console errors, 0 failed/external requests**; main.ts 2×
+`MAKEFUN_OUTPUT_DIR` → `diff -r` byte-identical; dossier.json 401,217 B
+(< 1.5 MiB); all 4 screenshots visually checked full-res — the four defects
+above are gone. NOT submitted — coordinator bundles + submits.
+
 # STATUS — ECHOES OF THE VOID (v4, BUILD-ONLY)
 
 Repo: https://github.com/freysiatiara/space-exploration-game-20261207-v4

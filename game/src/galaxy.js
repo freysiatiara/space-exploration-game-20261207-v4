@@ -68,11 +68,14 @@ export function buildGalaxy() {
       visited: false, scanned: false, surveyDone: false,
     });
   });
-  // Starfield + nebulae, seeded and static.
+  // Starfield + nebulae, seeded and static. Denser field so the mid-field
+  // between locations is never an empty black void.
   const stars = [];
-  for (let i = 0; i < 520; i += 1) stars.push({ x: rng() * CFG.worldW, y: rng() * CFG.worldH, r: range(rng, 0.6, 2.2), tw: range(rng, 0, 6.28), c: ['#ffffff', '#cfe4ff', '#ffe9c4', '#ffb3a0'][irange(rng, 0, 3)] });
+  for (let i = 0; i < 900; i += 1) stars.push({ x: rng() * CFG.worldW, y: rng() * CFG.worldH, r: range(rng, 0.6, 2.2), tw: range(rng, 0, 6.28), c: ['#ffffff', '#cfe4ff', '#ffe9c4', '#ffb3a0'][irange(rng, 0, 3)] });
   const nebulae = [];
   for (let i = 0; i < 9; i += 1) nebulae.push({ x: rng() * CFG.worldW, y: rng() * CFG.worldH, r: range(rng, 260, 520), hue: irange(rng, 0, 3) });
+  // 3 faint nebula blobs in the central mid-field (kept subtle on purpose).
+  for (let i = 0; i < 3; i += 1) nebulae.push({ x: range(rng, 1200, 2400), y: range(rng, 700, 1700), r: range(rng, 300, 460), hue: irange(rng, 0, 3) });
   // Asteroid hazards drifting in two belts.
   const hazards = [];
   for (let i = 0; i < 26; i += 1) hazards.push({ x: range(rng, 200, CFG.worldW - 200), y: range(rng, 200, CFG.worldH - 200), r: range(rng, 10, 22), vx: range(rng, -14, 14), vy: range(rng, -10, 10) });

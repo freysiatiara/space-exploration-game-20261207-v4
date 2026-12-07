@@ -125,14 +125,39 @@ function drawNode(ctx, state, n, p) {
       ctx.fillText('◆', p.x, p.y - n.r - 12);
     }
   }
-  // Label + status.
+  // Label + status: clamped inside the viewport, clear of the minimap.
+  // No label when the node is fully off-screen; a half-visible node at an
+  // edge still gets its (clamped) label.
+  if (p.x >= -n.r && p.x <= W + n.r && p.y >= -n.r && p.y <= H + n.r) {
   ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+  const sub = n.scanned ? '✓ charted' : n.kind === 'source' ? 'SEALED — needs 3 fragments' : null;
+  ctx.font = '11px system-ui, sans-serif';
+  const subW = sub ? ctx.measureText(sub).width : 0;
+  ctx.font = '700 13px system-ui, sans-serif';
+  const half = Math.max(ctx.measureText(n.name).width, subW) / 2 + 6;
+  let lx = clamp(p.x, half + 8, W - half - 8);
+  let ly = p.y + n.r + 18, sy = p.y + n.r + 34;
+  if (state.mode === 'galaxy') {
+    // Minimap bg rect in drawHUD: x 1106..1272, y 566..700.
+    const mm = { x: 1106, y: 566, w: 166, h: 134 };
+    const hits = (x0, y0, x1, y1) => x0 < mm.x + mm.w && x1 > mm.x && y0 < mm.y + mm.h && y1 > mm.y;
+    if (hits(lx - half, ly - 9, lx + half, sy + 9)) {
+      if (p.y - n.r - 43 >= 72) { ly = p.y - n.r - 34; sy = p.y - n.r - 18; }
+      else lx = clamp(mm.x - 8 - half, half + 8, W - half - 8);
+    }
+  }
+  // Never let the label run into the bottom hints bar / viewport edge.
+  if (sy + 9 > H - 30 && p.y - n.r - 43 >= 72) { ly = p.y - n.r - 34; sy = p.y - n.r - 18; }
+  // Skip the label entirely if it would still intrude into the HUD top
+  // bar (node peeking in from the top edge) or the bottom hints bar.
+  if (ly - 9 >= 72 && sy + 9 <= H - 26) {
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-  ctx.strokeText(n.name, p.x, p.y + n.r + 18);
+  ctx.strokeText(n.name, lx, ly);
   ctx.fillStyle = n.scanned ? '#8dff6a' : n.visited ? '#e8d27a' : '#dfe9f5';
-  ctx.fillText(n.name, p.x, p.y + n.r + 18);
-  if (n.scanned) text(ctx, '✓ charted', p.x, p.y + n.r + 34, 11, '#8dff6a', 'center');
-  else if (n.kind === 'source') text(ctx, 'SEALED — needs 3 fragments', p.x, p.y + n.r + 34, 11, '#c98bff', 'center');
+  ctx.fillText(n.name, lx, ly);
+  if (sub) text(ctx, sub, lx, sy, 11, n.scanned ? '#8dff6a' : '#c98bff', 'center');
+  }
+  }
 }
 
 function drawShip(ctx, state) {
@@ -176,11 +201,18 @@ export function drawSurface(ctx, state) {
   ctx.globalAlpha = 1;
   // Hazard zones (storm / lava / ice cracks).
   for (const h of sf.hazards) {
+    const hx0 = sx(h.x), hy0 = sy(h.y);
+    if (hx0 < -h.r || hx0 > W + h.r || hy0 < -h.r || hy0 > H + h.r) continue;
+    // Clamp the whole circle inside the visible frame (clear of the HUD
+    // top bar 0..66 and the bottom hints bar 694..720) so the HAZARD
+    // label at its centre can never clip at an edge.
+    const hx = clamp(hx0, h.r + 8, W - h.r - 8);
+    const hy = clamp(hy0, 66 + h.r + 8, H - 26 - h.r - 8);
     ctx.fillStyle = 'rgba(255,80,50,0.20)';
-    ctx.beginPath(); ctx.arc(sx(h.x), sy(h.y), h.r, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx, hy, h.r, 0, 6.29); ctx.fill();
     ctx.strokeStyle = 'rgba(255,120,70,0.8)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(sx(h.x), sy(h.y), h.r, 0, 6.29); ctx.stroke(); ctx.setLineDash([]);
-    text(ctx, '⚠ HAZARD', sx(h.x), sy(h.y), 12, '#ff8a6a', 'center', true);
+    ctx.beginPath(); ctx.arc(hx, hy, h.r, 0, 6.29); ctx.stroke(); ctx.setLineDash([]);
+    text(ctx, '⚠ HAZARD', hx, hy, 12, '#ff8a6a', 'center', true);
   }
   // Minerals.
   for (const m of sf.minerals) {
@@ -261,7 +293,8 @@ export function drawHUD(ctx, state) {
   text(ctx, hints, 14, H - 13, 12, '#b8c4d0');
   // Banner + toast.
   if (performance.now() < state.bannerUntil && state.banner) {
-    ctx.fillStyle = 'rgba(4,8,18,0.85)'; ctx.fillRect(W / 2 - 260, 84, 520, 40);
+    // Fully opaque: a node label behind the banner must never show through.
+    ctx.fillStyle = '#040812'; ctx.fillRect(W / 2 - 260, 84, 520, 40);
     ctx.strokeStyle = '#ffb347'; ctx.strokeRect(W / 2 - 260.5, 84.5, 520, 40);
     text(ctx, state.banner, W / 2, 105, 16, '#ffb347', 'center', true);
   }
